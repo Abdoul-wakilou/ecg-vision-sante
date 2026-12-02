@@ -1,0 +1,21 @@
+modèle,scénario,classe,Se,VPP,F1
+Random Forest,aléatoire,N,0.9989,0.9923,0.9956
+Random Forest,aléatoire,S,0.8576,0.9770,0.9134
+Random Forest,aléatoire,V,0.9737,0.9810,0.9774
+Random Forest,aléatoire,F,0.6858,0.9322,0.7902
+Random Forest,aléatoire,macro,0.8790,0.9706,0.9192
+Random Forest,par patient,N,0.9648,0.9518,0.9582
+Random Forest,par patient,S,0.0740,0.5620,0.1308
+Random Forest,par patient,V,0.9295,0.8335,0.8789
+Random Forest,par patient,F,0.0026,0.0010,0.0014
+Random Forest,par patient,macro,0.4927,0.5871,0.4923
+CNN 1D,aléatoire,N,0.9934,0.9923,0.9928
+CNN 1D,aléatoire,S,0.8496,0.8454,0.8475
+CNN 1D,aléatoire,V,0.9443,0.9616,0.9529
+CNN 1D,aléatoire,F,0.8055,0.7975,0.8015
+CNN 1D,aléatoire,macro,0.8982,0.8992,0.8987
+CNN 1D,par patient,N,0.8434,0.9599,0.8979
+CNN 1D,par patient,S,0.1557,0.3345,0.2125
+CNN 1D,par patient,V,0.9360,0.6884,0.7934
+CNN 1D,par patient,F,0.2448,0.0170,0.0318
+CNN 1D,par patient,macro,0.5450,0.5000,0.4839

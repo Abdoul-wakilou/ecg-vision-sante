@@ -99,8 +99,8 @@ Pour estimer la fréquence cardiaque, divise 300 par le nombre de grands carreau
 
 | # | Étape | Compétence | Données | Statut |
 |---|---|---|---|---|
-| 1 | Détecter les battements et classer les arythmies | Traitement du signal, validation inter-patients | MIT-BIH | 🟡 en cours : exploration |
-| 2 | Transformer les signaux en images et classer avec un CNN | Vision par ordinateur, transfer learning | PTB-XL | ⚪ à venir |
+| 1 | Détecter les battements et classer les arythmies | Traitement du signal, validation inter-patients | MIT-BIH | ✅ terminé |
+| 2 | Transformer les signaux en images et classer avec un CNN | Vision par ordinateur, transfer learning | PTB-XL | 🟡 prochaine étape |
 | 3 | Tester la robustesse aux images abîmées | Évaluation hors distribution | PTB-XL + ECG-Image-Kit | ⚪ à venir |
 | 4 | Numériser une image d'ECG en signal | Traitement d'image (grille, segmentation, tracé) | PTB-XL + ECG-Image-Kit | ⚪ à venir |
 | 5 | Expliquer le modèle et vérifier son équité | IA responsable, Grad-CAM, calibration | PTB-XL (âge, sexe) | ⚪ à venir |
@@ -109,12 +109,12 @@ Pour estimer la fréquence cardiaque, divise 300 par le nombre de grands carreau
 <details>
 <summary>Détail de l'étape 1 (MIT-BIH)</summary>
 
-- [ ] Explorer les données : enregistrements, annotations, classes, patients (`01_exploration_mitbih.ipynb`)
-- [ ] Filtrer le signal (passe-bande Butterworth 0,5 à 40 Hz)
-- [ ] Détecter les pics R (Pan-Tompkins codé à la main, comparé à `neurokit2`), avec sensibilité et VPP à ± 150 ms
-- [ ] Regrouper les annotations en 5 classes AAMI (N, S, V, F, Q) et exclure les enregistrements avec pacemaker
-- [ ] Extraire chaque battement (fenêtre autour du pic R + intervalles RR)
-- [ ] Random Forest puis CNN 1D, avec un découpage aléatoire puis un découpage par patient (DS1/DS2, de Chazal et al., 2004)
+- [x] Explorer les données : enregistrements, annotations, classes, patients (`01_exploration_mitbih.ipynb`)
+- [x] Filtrer le signal (passe-bande Butterworth 0,5 à 40 Hz) (`02_filtrage_detection_R.ipynb`)
+- [x] Détecter les pics R (Pan-Tompkins codé à la main, comparé à `neurokit2`), avec sensibilité et VPP à ± 150 ms (`02`)
+- [x] Regrouper les annotations en 5 classes AAMI (N, S, V, F, Q) et exclure les enregistrements avec pacemaker (`03_battements_aami_ds1ds2.ipynb`)
+- [x] Extraire chaque battement (fenêtre autour du pic R + intervalles RR) (`03`)
+- [x] Random Forest puis CNN 1D, avec un découpage aléatoire puis un découpage par patient (DS1/DS2, de Chazal et al., 2004) (`04_modeles_aleatoire_vs_patient.ipynb`)
 
 **Livrable :** tableau sensibilité / VPP / F1 par classe pour les deux découpages.
 
@@ -136,7 +136,7 @@ Chaque étape de la feuille de route suit le même ordre. Il est volontairement 
 | 8 | **Évaluer une seule fois sur le test** | Les chiffres finaux viennent du jeu de test, jamais utilisé avant | |
 | 9 | **Analyser les erreurs** | Où le modèle se trompe-t-il, et chez qui ? | |
 
-**Où j'en suis :** étapes 1 à 3 pour MIT-BIH.
+**Où j'en suis :** les 9 étapes sont faites pour MIT-BIH (exercice 1). Prochaine étape : PTB-XL (exercice 2).
 
 ## 7. Données
 
@@ -180,6 +180,9 @@ python -m venv .venv
 # Linux / macOS :
 source .venv/bin/activate
 
+# Sans GPU NVIDIA : installer d'abord la version CPU de PyTorch (environ 200 Mo au lieu de 2 Go)
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+
 pip install -r requirements.txt
 ```
 
@@ -203,33 +206,71 @@ ou ouvre directement les fichiers `.ipynb` dans VS Code. Dans ce cas, choisis le
 ## 9. Structure du projet
 
 ```text
-notebooks/       un notebook par étape, numérotés dans l'ordre
-  01_exploration_mitbih.ipynb
+notebooks/                              un notebook par étape, à exécuter dans l'ordre
+  01_exploration_mitbih.ipynb             comprendre les données avant tout
+  02_filtrage_detection_R.ipynb           filtrage, Pan-Tompkins, comparaison avec neurokit2
+  03_battements_aami_ds1ds2.ipynb         classes AAMI, découpage par patient, extraction des battements
+  04_modeles_aleatoire_vs_patient.ipynb   Random Forest et CNN 1D, aléatoire contre patient
+src/                                    code réutilisable, appelé par les notebooks
+  signal_ecg.py                           filtre passe-bande, Pan-Tompkins, évaluation de la détection
+  mitbih.py                               chargement, classes AAMI, DS1/DS2, découpage des battements
+  modeles_battements.py                   Random Forest, CNN 1D, métriques par classe
 scripts/
-  download_data.py   téléchargement reproductible des datasets
-src/             code réutilisable, extrait des notebooks quand il se stabilise (à venir)
-results/         figures et tableaux finaux (à venir)
-data/            données téléchargées, non versionnées
-requirements.txt versions figées des bibliothèques
+  download_data.py                        téléchargement reproductible des datasets
+results/                                figures et tableaux produits par les notebooks
+data/                                   données téléchargées et intermédiaires, non versionnées
+requirements.txt                        versions figées des bibliothèques
 ```
+
+Les notebooks sont versionnés **avec leurs résultats**, pour qu'on puisse les lire directement sur GitHub sans rien exécuter. Pour tout régénérer : `download_data.py mitdb`, puis les notebooks 01 à 04 dans l'ordre (environ 20 minutes sur un processeur à 4 cœurs, sans GPU).
 
 ## 10. Résultats
 
-*Les résultats seront ajoutés ici au fur et à mesure, avec le chiffre clé et la figure principale de chaque étape.*
+| Étape | Résultat clé |
+|---|---|
+| 1 | **Le découpage aléatoire surestime fortement la performance :** F1 macro de 0,92 contre 0,49 par patient (Random Forest). Le F1 de la classe S passe de 0,91 à 0,13. |
+| 2 | à venir |
+| 3 | à venir |
+| 4 | à venir |
+| 5 | à venir |
 
-| Étape | Résultat clé | Figure |
-|---|---|---|
-| 1 | à venir | |
-| 2 | à venir | |
-| 3 | à venir | |
-| 4 | à venir | |
-| 5 | à venir | |
+### Étape 1 : MIT-BIH, découpage aléatoire contre découpage par patient
+
+![F1 par classe : découpage aléatoire contre découpage par patient](results/ex1_aleatoire_vs_patient.png)
+
+**Détection des pics R** (48 enregistrements, tolérance ± 150 ms) :
+
+| Méthode | Sensibilité | VPP |
+|---|---:|---:|
+| Pan-Tompkins codé à la main | 99,74 % | 99,25 % |
+| `neurokit2` (méthode par défaut) | 98,87 % | 98,28 % |
+| *Article original de Pan et Tompkins (1985)* | *99,75 %* | *99,54 %* |
+
+Mon implémentation a été corrigée après avoir vu ses scores sur ces mêmes données, ce qui l'avantage un peu face à `neurokit2` (détails dans le notebook 02).
+
+**Classification des battements** (4 classes AAMI, test sur environ 50 000 battements) :
+
+| Modèle | Découpage | Accuracy | F1 macro | F1 de N | F1 de S | F1 de V | F1 de F |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Random Forest | aléatoire | 99,1 % | 0,92 | 1,00 | 0,91 | 0,98 | 0,79 |
+| Random Forest | **par patient** | 92,2 % | **0,49** | 0,96 | **0,13** | 0,88 | **0,00** |
+| CNN 1D | aléatoire | 98,5 % | 0,90 | 0,99 | 0,85 | 0,95 | 0,80 |
+| CNN 1D | **par patient** | 81,9 % | **0,48** | 0,90 | **0,21** | 0,79 | **0,03** |
+
+**Ce que ça montre :**
+- Le découpage aléatoire met les battements d'un même patient des deux côtés : le modèle **reconnaît des patients déjà vus**.
+- Par patient, les classes rares s'effondrent, parce qu'elles sont apprises sur un ou deux patients et testées sur un ou deux autres. 75 % des battements S du test viennent d'un seul patient (232), dont le rythme est l'inverse de celui des patients d'entraînement.
+- Le CNN ne fait pas mieux que le Random Forest. Pour mieux généraliser, il faut **plus de patients différents**, pas un modèle plus complexe.
+
+Analyse complète : [notebook 04](notebooks/04_modeles_aleatoire_vs_patient.ipynb).
 
 ## 11. Limites connues dès le départ
 
 - **Aucune donnée africaine.** MIT-BIH vient de Boston (années 1970-1980), PTB-XL d'Allemagne (1989-1996). Rien ne garantit que les résultats se transposent à des patients béninois.
 - **Images synthétiques.** Les images des étapes 3 et 4 sont générées par ordinateur. Elles imitent un ECG papier, mais l'écart avec de vraies photos sera mesuré au bonus, sur le dataset Mendeley.
-- **Petit nombre de patients dans MIT-BIH.** Avec 47 sujets, les classes rares viennent souvent d'un ou deux patients : les performances par classe seront incertaines.
+- **Petit nombre de patients dans MIT-BIH.** Avec 47 sujets, les classes rares viennent souvent d'un ou deux patients : les performances par classe sont très incertaines (confirmé à l'étape 1).
+- **Étape 1 : pics R annotés.** Les battements sont découpés autour des pics R annotés par les cardiologues, pas autour de ceux détectés automatiquement. Cela permet d'évaluer la classification seule.
+- **Étape 1 : un patient des deux côtés.** Dans le découpage de référence DS1/DS2, les enregistrements 201 (DS1) et 202 (DS2) viennent du même patient.
 - **Pas de validation clinique.** Aucun cardiologue n'a évalué les sorties du projet à ce stade.
 
 ## 12. Avertissement médical
